@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>一起来拍苍蝇 파리를 함께 잡자</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --ink: #233044;
+    --cream: #fff6d8;
+    --sky: #bff3ff;
+    --orange: #ffb13d;
+    --red: #ff5a4f;
+    --green: #76df8c;
+    --blue: #72c9ff;
+    --pink: #ff92c2;
+    --shadow: rgba(41, 52, 78, .22);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow: hidden;
+    font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.85) 0 5.5%, transparent 6%),
+      radial-gradient(circle at 85% 14%, rgba(255,255,255,.65) 0 6%, transparent 6.6%),
+      radial-gradient(circle at 70% 82%, rgba(255,227,113,.45) 0 14%, transparent 15%),
+      linear-gradient(135deg, #fff5cb 0%, #dff8ff 52%, #c9f6d6 100%);
+  }
+
+  .game-shell {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    padding: 14px 18px 18px;
+  }
+
+  .topbar {
+    position: relative;
+    z-index: 30;
+    display: grid;
+    grid-template-columns: 180px 1fr 180px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .title {
+    justify-self: center;
+    text-align: center;
+    padding: 10px 22px 12px;
+    background: rgba(255,255,255,.62);
+    border: 4px solid #fff;
+    border-radius: 999px;
+    box-shadow: 0 12px 28px var(--shadow);
+  }
+
+  .title h1 {
+    margin: 0;
+    font-size: clamp(26px, 3.9vw, 52px);
+    letter-spacing: 1px;
+    line-height: 1.08;
+    color: #25334e;
+    text-shadow:
+      3px 3px 0 #fff,
+      6px 6px 0 rgba(255,177,61,.35);
+  }
+
+  .title .ko {
+    font-size: clamp(16px, 1.8vw, 25px);
+    font-weight: 900;
+    color: #ff5a4f;
+    text-shadow: 2px 2px 0 #fff;
+  }
+
+  .mini-buttons {
+    justify-self: end;
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .tiny-btn, .main-btn {
+    border: 0;
+    border-radius: 999px;
+    font-weight: 900;
+    color: #243044;
+    cursor: pointer;
+    box-shadow: 0 6px 0 rgba(35,48,68,.18);
+    transition: transform .08s ease, box-shadow .08s ease, filter .15s ease;
+    user-select: none;
+  }
+
+  .tiny-btn {
+    padding: 10px 13px;
+    font-size: 14px;
+    background: rgba(255,255,255,.9);
+    border: 3px solid #fff;
+  }
+
+  .main-btn {
+    padding: 12px 20px;
+    font-size: 19px;
+    background: var(--orange);
+    border: 3px solid #fff;
+  }
+
+  .tiny-btn:hover, .main-btn:hover { filter: brightness(1.04); }
+  .tiny-btn:active, .main-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 2px 0 rgba(35,48,68,.18);
+  }
+
+  .scoreboard {
+    position: relative;
+    z-index: 25;
+    width: min(960px, 94vw);
+    margin: 14px auto 8px;
+    display: grid;
+    grid-template-columns: 1.2fr .75fr .75fr .75fr;
+    gap: 10px;
+  }
+
+
+  .listen-btn {
+    margin-top: 6px;
+    border: 0;
+    border-radius: 999px;
+    padding: 6px 12px;
+    background: #ffbd3d;
+    border: 3px solid #fff;
+    color: #243044;
+    font-size: 14px;
+    font-weight: 1000;
+    cursor: pointer;
+    box-shadow: 0 4px 0 rgba(35,48,68,.14);
+  }
+
+  .listen-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 rgba(35,48,68,.14);
+  }
+
+  .score-card {
+    min-height: 78px;
+    border-radius: 24px;
+    background: rgba(255,255,255,.82);
+    border: 4px solid #fff;
+    box-shadow: 0 12px 28px rgba(35,48,68,.16);
+    display: grid;
+    place-items: center;
+    padding: 7px 12px;
+  }
+
+  .label {
+    font-size: 14px;
+    color: #64748b;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .value {
+    font-size: clamp(26px, 3vw, 40px);
+    font-weight: 1000;
+    line-height: 1.1;
+    color: #26334d;
+  }
+
+  #targetWord {
+    color: #25334e;
+    font-size: clamp(30px, 3.4vw, 46px);
+    -webkit-text-stroke: 0;
+    text-shadow: 2px 2px 0 #fff;
+  }
+
+  .stage {
+    position: absolute;
+    left: 18px;
+    right: 18px;
+    top: 168px;
+    bottom: 18px;
+    overflow: hidden;
+    border-radius: 34px;
+    border: 5px solid #fff;
+    box-shadow: inset 0 0 0 3px rgba(255,255,255,.45), 0 18px 44px rgba(35,48,68,.18);
+    background:
+      radial-gradient(circle at 15% 22%, rgba(255,255,255,.78) 0 6%, transparent 6.5%),
+      radial-gradient(circle at 74% 18%, rgba(255,255,255,.55) 0 7%, transparent 7.5%),
+      radial-gradient(circle at 44% 102%, rgba(108,222,139,.42) 0 24%, transparent 25%),
+      linear-gradient(#bff3ff 0%, #fff0c2 75%, #c9f4bf 100%);
+    cursor: url("data:image/svg+xml,%3Csvg width='58' height='58' viewBox='0 0 58 58' xmlns='http://www.w3.org/2000/svg'%3E%3Cg transform='rotate(-36 29 29)'%3E%3Crect x='25' y='20' width='8' height='34' rx='4' fill='%23815731' stroke='%23233044' stroke-width='2'/%3E%3Cellipse cx='29' cy='17' rx='18' ry='12' fill='%23ffd166' stroke='%23233044' stroke-width='4'/%3E%3Cline x1='15' y1='10' x2='43' y2='24' stroke='%23233044' stroke-width='3'/%3E%3Cline x1='14' y1='24' x2='44' y2='10' stroke='%23233044' stroke-width='3'/%3E%3C/g%3E%3C/svg%3E") 20 20, pointer;
+  }
+
+  .cloud {
+    position: absolute;
+    width: 150px;
+    height: 42px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.62);
+    animation: cloudMove 24s linear infinite;
+    opacity: .78;
+  }
+  .cloud::before, .cloud::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    background: rgba(255,255,255,.78);
+  }
+  .cloud::before { width: 66px; height: 66px; left: 23px; top: -32px; }
+  .cloud::after { width: 54px; height: 54px; right: 20px; top: -24px; }
+
+  .cloud.c1 { top: 70px; left: -170px; animation-delay: -4s; }
+  .cloud.c2 { top: 190px; left: -220px; transform: scale(.72); animation-delay: -15s; }
+  .cloud.c3 { top: 38px; left: -260px; transform: scale(.58); animation-delay: -21s; }
+
+  @keyframes cloudMove {
+    from { translate: -180px 0; }
+    to { translate: calc(100vw + 360px) 0; }
+  }
+
+  .intro {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 60;
+    transform: translate(-50%, -50%);
+    width: min(560px, 86vw);
+    text-align: center;
+    background: rgba(255,255,255,.9);
+    border: 5px solid #fff;
+    border-radius: 32px;
+    padding: 22px 26px 26px;
+    box-shadow: 0 20px 44px rgba(35,48,68,.24);
+  }
+
+  .intro h2 {
+    margin: 0 0 8px;
+    font-size: 38px;
+    color: #25334e;
+    text-shadow: 3px 3px 0 #ffeaa0;
+  }
+
+  .intro p {
+    margin: 8px 0 16px;
+    color: #596579;
+    font-weight: 800;
+    line-height: 1.6;
+  }
+
+
+  .intro .ko-guide {
+    margin-top: -4px;
+    color: #ff5a4f;
+    font-size: 18px;
+    font-weight: 900;
+    line-height: 1.55;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Cute cartoon fly */
+  .fly {
+    position: absolute;
+    width: 158px;
+    height: 178px;
+    transform-origin: center;
+    user-select: none;
+    -webkit-user-select: none;
+    filter: drop-shadow(0 10px 10px rgba(35,48,68,.2));
+    animation: buzz 1s ease-in-out infinite;
+    z-index: 10;
+  }
+
+  .fly.big { width: 164px; height: 184px; }
+  .fly.small { width: 150px; height: 170px; }
+
+  @keyframes buzz {
+    0%, 100% { rotate: -2deg; }
+    25% { translate: 3px -4px; rotate: 3deg; }
+    50% { translate: -2px 3px; rotate: -4deg; }
+    75% { translate: 3px 2px; rotate: 2deg; }
+  }
+
+  /* 苍蝇飞入登场动画 */
+  @keyframes flyIn {
+    0%   { opacity: 0; scale: 0.3; filter: blur(4px); }
+    60%  { opacity: 1; scale: 1.12; filter: blur(0); }
+    80%  { scale: 0.94; }
+    100% { opacity: 1; scale: 1; filter: blur(0); }
+  }
+
+  .fly-enter {
+    animation: flyIn 0.42s cubic-bezier(.34,1.56,.64,1) forwards !important;
+  }
+
+  /* 屏幕震动 */
+  @keyframes screenShake {
+    0%  { translate: 0 0; }
+    15% { translate: -7px 3px; rotate: -0.5deg; }
+    30% { translate: 6px -4px; rotate: 0.4deg; }
+    45% { translate: -5px 5px; rotate: -0.3deg; }
+    60% { translate: 4px -2px; rotate: 0.2deg; }
+    75% { translate: -2px 2px; }
+    100%{ translate: 0 0; rotate: 0deg; }
+  }
+
+  .stage-shake {
+    animation: screenShake 0.32s ease-out !important;
+  }
+
+  /* 星星粒子 */
+  .star-burst {
+    position: absolute;
+    z-index: 60;
+    pointer-events: none;
+    width: 0;
+    height: 0;
+  }
+
+  .star-burst .star-p {
+    position: absolute;
+    font-size: 22px;
+    pointer-events: none;
+    animation: starFly 0.6s ease-out forwards;
+    transform-origin: center;
+  }
+
+  @keyframes starFly {
+    0%   { opacity: 1; translate: 0 0; scale: 1; rotate: 0deg; }
+    100% { opacity: 0; scale: 0.4; rotate: var(--r); translate: var(--tx) var(--ty); }
+  }
+
+  /* 倒计时紧张感 */
+  @keyframes timePulse {
+    0%, 100% { scale: 1; }
+    50% { scale: 1.18; }
+  }
+
+  .time-urgent {
+    color: #ff3b2f !important;
+    animation: timePulse 0.5s ease-in-out infinite !important;
+    text-shadow: 0 0 14px rgba(255,59,47,.55) !important;
+  }
+
+  /* 目标苍蝇光晕呼吸增强 */
+  @keyframes targetGlow {
+    0%, 100% { box-shadow: inset -10px -12px 0 rgba(0,0,0,.17), 0 0 0 10px rgba(255,218,91,.18), 0 0 28px rgba(255,200,50,.35); }
+    50%       { box-shadow: inset -10px -12px 0 rgba(0,0,0,.17), 0 0 0 16px rgba(255,218,91,.32), 0 0 44px rgba(255,200,50,.6); }
+  }
+
+  .fly.target .body {
+    animation: targetGlow 0.9s ease-in-out infinite !important;
+  }
+
+  @keyframes ringPulse {
+    0%, 100% { scale: 1; opacity: .9; border-color: rgba(255,213,79,.95); }
+    50%       { scale: 1.14; opacity: .5; border-color: rgba(255,150,50,.9); }
+  }
+
+  .fly.target .target-ring {
+    animation: ringPulse 0.9s ease-in-out infinite !important;
+  }
+
+  /* 连击提示 */
+  .combo-pop {
+    position: absolute;
+    z-index: 70;
+    pointer-events: none;
+    font-size: 52px;
+    font-weight: 1000;
+    color: #ffbe00;
+    -webkit-text-stroke: 3px #fff;
+    text-shadow: 3px 3px 0 rgba(255,100,0,.5);
+    transform: translate(-50%, -50%);
+    animation: comboPop 0.72s cubic-bezier(.34,1.56,.64,1) forwards;
+  }
+
+  @keyframes comboPop {
+    0%   { opacity: 0; scale: 0.2; rotate: -20deg; }
+    40%  { opacity: 1; scale: 1.28; rotate: 6deg; }
+    70%  { scale: 1.05; rotate: -2deg; }
+    100% { opacity: 0; scale: 0.85; translate: 0 -60px; }
+  }
+
+  .fly * { pointer-events: none; }
+
+  .wing {
+    position: absolute;
+    top: 34px;
+    width: 62px;
+    height: 76px;
+    border-radius: 58% 42% 56% 44%;
+    background:
+      linear-gradient(135deg, rgba(255,255,255,.82), rgba(164,232,255,.54));
+    border: 3px solid rgba(58,112,148,.72);
+    z-index: 3;
+    display: block;
+    opacity: .96;
+  }
+
+  .wing.left { left: 0px; rotate: -34deg; }
+  .wing.right { right: 0px; rotate: 34deg; scale: -1 1; }
+
+  .wing::before, .wing::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    width: 39px;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(60, 119, 153, .42);
+  }
+  .wing::before { top: 25px; rotate: 24deg; }
+  .wing::after { top: 43px; rotate: -20deg; }
+
+  .body {
+    position: absolute;
+    left: 33px;
+    top: 31px;
+    width: 90px;
+    height: 88px;
+    border-radius: 50% 50% 46% 54%;
+    border: 4px solid #111827;
+    background:
+      radial-gradient(circle at 38% 24%, rgba(255,255,255,.34) 0 12%, transparent 23%),
+      linear-gradient(145deg, #586476 0%, #2d3547 62%, #151b29 100%);
+    box-shadow: inset -10px -12px 0 rgba(0,0,0,.17);
+    z-index: 5;
+  }
+
+  .belly-glow {
+    position: absolute;
+    left: 42px;
+    top: 62px;
+    width: 72px;
+    height: 43px;
+    border-radius: 50%;
+    background: rgba(255,255,255,.08);
+    z-index: 5;
+  }
+
+  .antenna {
+    position: absolute;
+    top: 9px;
+    width: 42px;
+    height: 34px;
+    border-top: 5px solid #111827;
+    border-radius: 50% 50% 0 0;
+    z-index: 0;
+  }
+  .antenna.left { left: 47px; rotate: -31deg; }
+  .antenna.right { right: 47px; rotate: 31deg; }
+
+  .eye {
+    position: absolute;
+    top: 9px;
+    width: 43px;
+    height: 48px;
+    border-radius: 50%;
+    border: 4px solid #111827;
+    background: #fff9e8;
+    z-index: 7;
+  }
+
+  .eye.left { left: 40px; }
+  .eye.right { left: 76px; }
+
+  .pupil {
+    position: absolute;
+    left: 14px;
+    top: 17px;
+    width: 15px;
+    height: 17px;
+    border-radius: 50%;
+    background: #0d1320;
+  }
+  .pupil::after {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: white;
+  }
+
+  .cheek {
+    position: absolute;
+    top: 56px;
+    width: 17px;
+    height: 12px;
+    border-radius: 50%;
+    background: rgba(255,122,145,.9);
+    z-index: 8;
+  }
+  .cheek.left { left: 35px; }
+  .cheek.right { right: 35px; }
+
+  .mouth {
+    position: absolute;
+    left: 66px;
+    top: 49px;
+    width: 26px;
+    height: 19px;
+    border: 3px solid #111827;
+    border-radius: 0 0 22px 22px;
+    background: #711c2a;
+    overflow: hidden;
+    z-index: 8;
+  }
+
+  .mouth::after {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: -2px;
+    width: 15px;
+    height: 12px;
+    border-radius: 50%;
+    background: #ff667a;
+  }
+
+  .leg {
+    position: absolute;
+    top: 101px;
+    width: 30px;
+    height: 22px;
+    border-bottom: 5px solid #111827;
+    border-radius: 0 0 20px 20px;
+    z-index: 2;
+  }
+  .leg.l1 { left: 34px; rotate: 24deg; }
+  .leg.l2 { left: 64px; rotate: 0deg; }
+  .leg.l3 { right: 34px; rotate: -24deg; }
+
+  .word {
+    position: absolute;
+    left: 50%;
+    bottom: 2px;
+    transform: translateX(-50%);
+    z-index: 20;
+    min-width: 76px;
+    min-height: 44px;
+    max-width: calc(100% - 12px);
+    padding: 8px 14px 9px;
+    text-align: center;
+    font-size: 29px;
+    line-height: 1;
+    font-weight: 1000;
+    letter-spacing: 0;
+    color: #243044;
+    background: rgba(255,255,255,.96);
+    border: 4px solid #ffffff;
+    border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(35,48,68,.18);
+    white-space: nowrap;
+  }
+
+  .fly.long-word .word {
+    font-size: 22px;
+    padding: 8px 12px 9px;
+  }
+
+  .fly.extra-long-word .word {
+    font-size: 18px;
+    padding: 7px 10px 8px;
+  }
+
+  .target-ring {
+    position: absolute;
+    left: 25px;
+    top: 18px;
+    width: 105px;
+    height: 105px;
+    border-radius: 50%;
+    border: 5px dashed rgba(255, 213, 79, .9);
+    z-index: 0;
+    animation: pulse 1s infinite ease-in-out;
+  }
+
+  @keyframes pulse {
+    50% { scale: 1.08; opacity: .6; }
+  }
+
+  .fly.target .body {
+    box-shadow: inset -10px -12px 0 rgba(0,0,0,.17), 0 0 0 8px rgba(255,218,91,.28);
+  }
+
+  /* variations inspired by the cartoon sheet */
+  .sunglasses .eye { opacity: 0; }
+  .glass {
+    display: none;
+    position: absolute;
+    top: 23px;
+    width: 42px;
+    height: 27px;
+    border-radius: 10px 10px 15px 15px;
+    background: #090d15;
+    border: 4px solid #05070d;
+    z-index: 14;
+  }
+  .sunglasses .glass { display: block; }
+  .glass.left { left: 37px; rotate: -6deg; }
+  .glass.right { left: 76px; rotate: 6deg; }
+  .glass::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    top: 4px;
+    width: 18px;
+    height: 5px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.42);
+    rotate: -24deg;
+  }
+  .bridge {
+    display: none;
+    position: absolute;
+    top: 35px;
+    left: 75px;
+    width: 10px;
+    height: 5px;
+    background: #05070d;
+    z-index: 15;
+  }
+  .sunglasses .bridge { display: block; }
+
+  .blueglasses .glass {
+    background: repeating-linear-gradient(#1780ff 0 5px, #0d3b8a 6px 9px);
+    border-color: #0a2e68;
+  }
+
+  .bigmouth .mouth {
+    left: 60px;
+    top: 43px;
+    width: 38px;
+    height: 35px;
+    border-radius: 0 0 28px 28px;
+  }
+  .bigmouth .mouth::after {
+    left: 8px;
+    width: 22px;
+    height: 17px;
+  }
+
+  .goofy .wing.left { rotate: -48deg; scale: .98 .9; }
+  .goofy .wing.right { rotate: 48deg; scale: -.98 .9; }
+  .goofy .eye.left { scale: 1.14; }
+  .goofy .eye.right { scale: .8; translate: 2px 5px; }
+  .goofy .mouth { rotate: -8deg; }
+
+  .dizzy .pupil {
+    left: 9px;
+    top: 13px;
+    width: 21px;
+    height: 21px;
+    background:
+      radial-gradient(circle, transparent 0 21%, #0d1320 22% 30%, transparent 31% 42%, #0d1320 43% 52%, transparent 53%);
+  }
+  .dizzy .stars {
+    display: block;
+  }
+  .stars {
+    display: none;
+    position: absolute;
+    left: 46px;
+    top: -10px;
+    z-index: 20;
+    font-size: 28px;
+    color: #ffbe3b;
+    text-shadow: 2px 2px 0 #fff;
+    animation: starSpin .8s infinite alternate;
+  }
+
+  @keyframes starSpin {
+    to { rotate: 12deg; translate: 0 -4px; }
+  }
+
+  .tongue .mouth::before {
+    content: "";
+    position: absolute;
+    left: 11px;
+    top: 11px;
+    width: 12px;
+    height: 25px;
+    border-radius: 999px;
+    background: #ff6379;
+  }
+
+  .heart .decor {
+    display: block;
+    content: "❤";
+    color: #ff77ad;
+  }
+
+  .decor {
+    display: none;
+    position: absolute;
+    right: 12px;
+    top: 8px;
+    z-index: 19;
+    font-size: 22px;
+    animation: decorFloat .9s infinite alternate;
+  }
+  @keyframes decorFloat {
+    to { translate: 0 -6px; rotate: 8deg; }
+  }
+
+  .yellowword .word { color: #ffe15d; }
+  .whiteword .word { color: #fff; }
+  .greenword .word { color: #90e96c; }
+  .pinkword .word { color: #ff91bd; }
+  .blueword .word { color: #6ec7ff; }
+  .redword .word { color: #ff655c; }
+  .purpleword .word { color: #d6a4ff; }
+
+
+
+  /* 强制所有苍蝇下方生词标签清晰显示，避免白字、浅色字导致看不见 */
+  .fly .word,
+  .fly.yellowword .word,
+  .fly.whiteword .word,
+  .fly.greenword .word,
+  .fly.pinkword .word,
+  .fly.blueword .word,
+  .fly.redword .word,
+  .fly.purpleword .word,
+  .fly.bomb-mode .word {
+    color: #243044 !important;
+    -webkit-text-stroke: 0 !important;
+    text-shadow: none !important;
+    background: rgba(255,255,255,.98) !important;
+    border: 4px solid #ffffff !important;
+    box-shadow: 0 8px 18px rgba(35,48,68,.2) !important;
+  }
+
+  .fly.bomb-mode {
+    pointer-events: none;
+    animation: bombShake .12s linear infinite !important;
+    filter: drop-shadow(0 12px 12px rgba(35,48,68,.24));
+  }
+
+  .fly.bomb-mode .wing,
+  .fly.bomb-mode .body,
+  .fly.bomb-mode .belly-glow,
+  .fly.bomb-mode .antenna,
+  .fly.bomb-mode .eye,
+  .fly.bomb-mode .pupil,
+  .fly.bomb-mode .cheek,
+  .fly.bomb-mode .mouth,
+  .fly.bomb-mode .leg,
+  .fly.bomb-mode .glass,
+  .fly.bomb-mode .bridge,
+  .fly.bomb-mode .stars,
+  .fly.bomb-mode .decor {
+    display: none !important;
+  }
+
+  .bomb {
+    position: absolute;
+    left: 50%;
+    top: 18px;
+    width: 94px;
+    height: 94px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 27%, rgba(255,255,255,.38) 0 11%, transparent 12%),
+      linear-gradient(145deg, #444b5c, #10151f 72%);
+    border: 5px solid #0c1220;
+    z-index: 22;
+    box-shadow: inset -12px -13px 0 rgba(0,0,0,.25), 0 10px 16px rgba(35,48,68,.25);
+  }
+
+  .bomb::before {
+    content: "";
+    position: absolute;
+    right: 3px;
+    top: -22px;
+    width: 24px;
+    height: 28px;
+    border-radius: 12px 12px 4px 4px;
+    background: #31394a;
+    border: 4px solid #0c1220;
+    transform: rotate(34deg);
+  }
+
+  .bomb::after {
+    content: "✦";
+    position: absolute;
+    right: -24px;
+    top: -37px;
+    color: #ffcf33;
+    font-size: 38px;
+    text-shadow: 0 0 0 #fff, 2px 2px 0 #ff6a3d;
+    animation: spark .24s infinite alternate;
+  }
+
+  .bomb-face {
+    position: absolute;
+    left: 50%;
+    top: 48px;
+    transform: translateX(-50%);
+    width: 56px;
+    height: 28px;
+    z-index: 25;
+  }
+
+  .bomb-face::before,
+  .bomb-face::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 16px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff6d7;
+    box-shadow: inset 0 -5px 0 #ff5a4f;
+  }
+
+  .bomb-face::before { left: 0; transform: rotate(12deg); }
+  .bomb-face::after { right: 0; transform: rotate(-12deg); }
+
+  .bomb-mouth {
+    position: absolute;
+    left: 50%;
+    top: 74px;
+    transform: translateX(-50%);
+    width: 28px;
+    height: 15px;
+    border-radius: 0 0 20px 20px;
+    background: #ff5a4f;
+    border: 3px solid #0c1220;
+    z-index: 26;
+  }
+
+  .fly.bomb-mode .word {
+    bottom: 0;
+    background: #fff4b8;
+    border-color: #fff;
+    color: #243044;
+  }
+
+  @keyframes bombShake {
+    0%, 100% { translate: 0 0; rotate: -2deg; }
+    25% { translate: 3px -2px; rotate: 3deg; }
+    50% { translate: -3px 2px; rotate: -4deg; }
+    75% { translate: 2px 2px; rotate: 2deg; }
+  }
+
+  @keyframes spark {
+    to { transform: scale(1.18) rotate(18deg); color: #ff673d; }
+  }
+
+  .explode {
+    animation: explodeOut .34s ease-out forwards !important;
+  }
+
+  @keyframes explodeOut {
+    0% { opacity: 1; scale: 1; filter: blur(0); }
+    45% { opacity: 1; scale: 1.18; filter: brightness(1.25); }
+    100% { opacity: 0; scale: .12; filter: blur(4px); }
+  }
+
+
+  .hit {
+    pointer-events: none;
+    animation: vanish .24s ease-in forwards !important;
+  }
+
+  @keyframes vanish {
+    to { scale: .12; opacity: 0; filter: blur(3px); }
+  }
+
+  .pop {
+    position: absolute;
+    z-index: 55;
+    pointer-events: none;
+    font-size: 46px;
+    font-weight: 1000;
+    color: #ff4237;
+    -webkit-text-stroke: 2.5px #fff;
+    text-shadow: 3px 3px 0 rgba(255,177,61,.45);
+    transform: translate(-50%, -50%);
+    animation: pop .48s ease-out forwards;
+  }
+
+  @keyframes pop {
+    0% { opacity: 0; scale: .3; rotate: -12deg; translate: -50% -50%; }
+    35% { opacity: 1; scale: 1.2; rotate: 8deg; translate: -50% -70%; }
+    100% { opacity: 0; scale: .85; rotate: -6deg; translate: -50% -112%; }
+  }
+
+  .splat {
+    position: absolute;
+    z-index: 50;
+    width: 86px;
+    height: 86px;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    animation: splatFade .55s ease-out forwards;
+  }
+  .splat::before {
+    content: "";
+    position: absolute;
+    inset: 20px;
+    border-radius: 46% 54% 52% 48%;
+    background: rgba(255, 90, 79, .72);
+  }
+  .splat i {
+    position: absolute;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255,90,79,.62);
+  }
+  .splat i:nth-child(1) { left: 5px; top: 34px; }
+  .splat i:nth-child(2) { right: 4px; top: 26px; }
+  .splat i:nth-child(3) { left: 34px; top: 3px; }
+  .splat i:nth-child(4) { left: 31px; bottom: 2px; }
+  .splat i:nth-child(5) { right: 16px; bottom: 14px; width: 12px; height: 12px; }
+
+  @keyframes splatFade {
+    to { opacity: 0; scale: 1.25; }
+  }
+
+  /* settings modal */
+  .modal-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    background: rgba(22, 29, 44, .32);
+    backdrop-filter: blur(5px);
+  }
+
+  .modal {
+    width: min(620px, 92vw);
+    max-height: 88vh;
+    overflow: auto;
+    border-radius: 32px;
+    background: rgba(255,255,255,.96);
+    border: 5px solid #fff;
+    box-shadow: 0 24px 60px rgba(20, 30, 50, .34);
+    padding: 20px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .modal h2 {
+    margin: 0;
+    font-size: 27px;
+    color: #25334e;
+  }
+
+  .close {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    border: 0;
+    font-size: 24px;
+    font-weight: 1000;
+    background: #ff7b7b;
+    color: white;
+    cursor: pointer;
+  }
+
+  .upload-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .file-label {
+    min-height: 48px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    background: #e8f6ff;
+    border: 3px dashed #74c8ff;
+    color: #284461;
+    font-weight: 900;
+    cursor: pointer;
+    padding: 0 16px;
+    text-align: center;
+  }
+
+  #fileInput {
+    display: none;
+  }
+
+  textarea {
+    width: 100%;
+    min-height: 210px;
+    resize: vertical;
+    border: 3px solid #d8e1ef;
+    border-radius: 22px;
+    padding: 14px;
+    font-size: 20px;
+    line-height: 1.55;
+    outline: none;
+    background: #fff;
+    color: #233044;
+  }
+  textarea:focus { border-color: #ffb13d; }
+
+  .modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .pill {
+    border: 0;
+    border-radius: 999px;
+    padding: 11px 16px;
+    font-size: 16px;
+    font-weight: 1000;
+    cursor: pointer;
+    color: #243044;
+    box-shadow: 0 5px 0 rgba(35,48,68,.15);
+  }
+
+  .pill.orange { background: #ffbd3d; }
+  .pill.green { background: #7fe092; }
+  .pill.blue { background: #78cbff; }
+  .pill.pink { background: #ff96c7; }
+  .pill.red { background: #ff7b7b; color: #fff; }
+
+  select {
+    border: 3px solid #d8e1ef;
+    border-radius: 999px;
+    padding: 10px 13px;
+    font-size: 16px;
+    font-weight: 900;
+    outline: none;
+    background: #fff;
+  }
+
+  .status {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 18px;
+    background: #fff7ce;
+    color: #5d5263;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  @media (max-width: 820px) {
+    body { overflow: auto; }
+    .game-shell { min-height: 100vh; height: auto; overflow: hidden; }
+    .topbar { grid-template-columns: 1fr; }
+    .mini-buttons {
+      justify-self: center;
+      order: 3;
+    }
+    .scoreboard {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .stage {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      bottom: auto;
+      height: 620px;
+      margin-top: 12px;
+    }
+    .fly { width: 150px; height: 170px; }
+  }
+</style>
+</head>
+<body>
+  <main class="game-shell">
+    <div class="topbar">
+      <div></div>
+      <div class="title">
+        <h1>一起来拍苍蝇</h1>
+        <div class="ko">파리를 함께 잡자</div>
+      </div>
+      <div class="mini-buttons">
+        <button class="tiny-btn" id="openSettingsBtn">⚙️ 词表</button>
+        <button class="main-btn" id="startBtn">开始</button>
+      </div>
+    </div>
+
+    <div class="scoreboard">
+      <div class="score-card">
+        <div>
+          <div class="label">听语音 / 음성을 듣고</div>
+          <div class="value" id="targetWord">🔊</div>
+          <button class="listen-btn" id="repeatBtn" type="button">再听一次</button>
+        </div>
+      </div>
+      <div class="score-card">
+        <div>
+          <div class="label">得分</div>
+          <div class="value" id="score">0</div>
+        </div>
+      </div>
+      <div class="score-card">
+        <div>
+          <div class="label">时间</div>
+          <div class="value"><span id="timeLeft">53</span>s</div>
+        </div>
+      </div>
+      <div class="score-card">
+        <div>
+          <div class="label">生词</div>
+          <div class="value" id="wordCount">20</div>
+        </div>
+      </div>
+    </div>
+
+    <section class="stage" id="stage">
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+
+      <div class="intro hidden" id="intro">
+        <h2>🪰 准备开拍！</h2>
+        <p>准备开拍！点击“开始”，听语音提示，拍掉对应的小苍蝇。</p>
+        <p class="ko-guide">준비됐나요? ‘시작’을 누른 뒤, 음성으로 들은 단어에 맞는 작은 파리를 잡아 보세요.</p>
+        <button class="main-btn" id="introStartBtn">开始游戏 / 게임 시작</button>
+      </div>
+    <div class="fly purpleword heart" data-word="过" style="left: 88.8156px; top: 62.3008px; animation-duration: 1.07673s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">过</div>
+    </div><div class="fly blueword" data-word="闷热" style="left: 331.727px; top: 59.6287px; animation-duration: 0.910385s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">闷热</div>
+    </div><div class="fly bigmouth yellowword big" data-word="东西" style="left: 555.946px; top: 62.0982px; animation-duration: 1.10543s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">东西</div>
+    </div><div class="fly bigmouth greenword tongue target" data-word="衣服" style="left: 789.567px; top: 60.6233px; animation-duration: 1.01554s;">
+      <div class="target-ring"></div>
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">衣服</div>
+    </div><div class="fly dizzy yellowword" data-word="小说" style="left: 1034.29px; top: 62.5045px; animation-duration: 1.16357s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">小说</div>
+    </div><div class="fly dizzy yellowword" data-word="怕" style="left: 1288.56px; top: 56.2315px; animation-duration: 0.881661s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">怕</div>
+    </div><div class="fly bigmouth greenword tongue" data-word="但是" style="left: 288.452px; top: 316.6px; animation-duration: 0.796601s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">但是</div>
+    </div><div class="fly sunglasses whiteword" data-word="件" style="left: 528.936px; top: 309.498px; animation-duration: 0.863646s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">件</div>
+    </div><div class="fly goofy pinkword tongue" data-word="味道" style="left: 770.465px; top: 301.46px; animation-duration: 0.777456s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">味道</div>
+    </div><div class="fly goofy pinkword tongue extra-long-word" data-word="（一）点儿" style="left: 1005.63px; top: 303.538px; animation-duration: 1.12538s;">
+      
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">（一）点儿</div>
+    </div></section>
+  </main>
+
+  <div class="modal-mask hidden" id="settingsModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2>⚙️ 词表 / 设置</h2>
+        <button class="close" id="closeSettingsBtn">×</button>
+      </div>
+
+      <div class="upload-line">
+        <label class="file-label" for="fileInput">📄 导入 Excel / CSV / TXT</label>
+        <select id="difficulty">
+          <option value="easy">简单</option>
+          <option value="normal" selected="">普通</option>
+          <option value="hard">挑战</option>
+        </select>
+      </div>
+      <input id="fileInput" type="file" accept=".xlsx,.xls,.csv,.txt">
+
+      <textarea id="wordInput">有点儿
+（一）点儿
+的
+过
+重庆
+火锅
+味道
+虽然
+但是
+怕
+买
+东西
+闷热
+这
+件
+衣服
+双
+皮鞋
+小
+小说</textarea>
+
+      <div class="modal-actions">
+        <button class="pill orange" id="saveWordsBtn">保存词表</button>
+        <button class="pill green" id="sampleBtn">示例词</button>
+        <button class="pill blue" id="exportBtn">导出 HTML</button>
+        <button class="pill red" id="resetBtn">重置游戏</button>
+      </div>
+      <div class="status" id="status">当前词表：20 个生词</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const defaultWords = [
+    "苹果","老师","学校","朋友","猫","狗","牛奶","水","红色","蓝色","谢谢","中国",
+    "学生","医生","警察","厨师","歌手","地铁","公交车","运动鞋","旗袍"
+  ];
+
+  let words = [...defaultWords];
+  let score = 0;
+  let timeLeft = 60;
+  let currentTarget = "准备";
+  let timer = null;
+  let running = false;
+  let activeFlies = 0;
+  let placedBoxes = [];
+  let comboCount = 0;
+  let comboTimer = null;
+
+  const stage = document.getElementById("stage");
+  const intro = document.getElementById("intro");
+  const targetWordEl = document.getElementById("targetWord");
+  const scoreEl = document.getElementById("score");
+  const timeLeftEl = document.getElementById("timeLeft");
+  const wordCountEl = document.getElementById("wordCount");
+  const wordInput = document.getElementById("wordInput");
+  const difficultyEl = document.getElementById("difficulty");
+  const settingsModal = document.getElementById("settingsModal");
+  const statusEl = document.getElementById("status");
+  const fileInput = document.getElementById("fileInput");
+
+  const flyVariants = [
+    "bigmouth yellowword big",
+    "sunglasses pinkword big",
+    "goofy greenword",
+    "dizzy yellowword",
+    "sunglasses blueglasses blueword",
+    "whiteword",
+    "redword",
+    "purpleword heart",
+    "bigmouth greenword tongue",
+    "goofy pinkword tongue",
+    "sunglasses whiteword",
+    "blueword"
+  ];
+
+  function escapeHTML(str) {
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+    }[s]));
+  }
+
+  function parseWords(text) {
+    return [...new Set(String(text)
+      .split(/[\n,，、;；\t ]+/)
+      .map(w => w.trim())
+      .filter(Boolean)
+    )].slice(0, 300);
+  }
+
+  function setStatus(text) {
+    statusEl.textContent = text;
+  }
+
+  function syncWordCount() {
+    wordCountEl.textContent = words.length;
+    setStatus(`当前词表：${words.length} 个生词`);
+  }
+
+  function rand(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
+  function shuffle(arr) {
+    return [...arr].sort(() => Math.random() - .5);
+  }
+
+  function getConfig() {
+    const level = difficultyEl.value;
+    if (level === "easy") return { count: 6, duration: 72, drift: 9000 };
+    if (level === "hard") return { count: 14, duration: 50, drift: 5200 };
+    return { count: 10, duration: 60, drift: 7000 };
+  }
+
+  function openSettings() {
+    settingsModal.classList.remove("hidden");
+  }
+
+  function closeSettings() {
+    settingsModal.classList.add("hidden");
+  }
+
+  function saveWords() {
+    const parsed = parseWords(wordInput.value);
+    if (!parsed.length) {
+      alert("请至少保留 1 个生词。");
+      return;
+    }
+    words = parsed;
+    syncWordCount();
+    closeSettings();
+    if (running) newRound();
+  }
+
+  function clearFlies() {
+    stage.querySelectorAll(".fly").forEach(el => {
+      el._walkStopped = true;
+      if (el._currentWalkAnim) el._currentWalkAnim.cancel();
+    });
+    stage.querySelectorAll(".fly, .pop, .splat, .star-burst, .combo-pop").forEach(el => el.remove());
+    activeFlies = 0;
+    placedBoxes = [];
+  }
+
+  function chooseTarget() {
+    currentTarget = pick(words);
+    targetWordEl.textContent = "🔊";
+    setTimeout(() => speakTarget(), 350);
+  }
+
+
+  function overlaps(a, b, gap) {
+    return !(
+      a.x + a.w + gap < b.x ||
+      b.x + b.w + gap < a.x ||
+      a.y + a.h + gap < b.y ||
+      b.y + b.h + gap < a.y
+    );
+  }
+
+  function findPrettySpot(w, h, rect, index, total) {
+    const paddingX = 26;
+    const paddingY = 22;
+    const safeGap = window.innerWidth < 820 ? 8 : 14;
+
+    const usableW = Math.max(240, rect.width - paddingX * 2);
+    const usableH = Math.max(260, rect.height - paddingY * 2);
+
+    // 根据数量自动决定行列，尽量铺满画面。
+    let cols = Math.ceil(Math.sqrt(total * usableW / usableH));
+    cols = Math.max(2, Math.min(cols, total));
+    let rows = Math.ceil(total / cols);
+
+    // 如果格子高度太挤，就多加一列重新排。
+    while (rows > 1 && usableH / rows < h + 10 && cols < total) {
+      cols += 1;
+      rows = Math.ceil(total / cols);
+    }
+
+    const cellW = usableW / cols;
+    const cellH = usableH / rows;
+
+    // 让最后一排也居中，不贴左边。
+    const row = Math.floor(index / cols);
+    const colInRow = index % cols;
+    const itemsInThisRow = row === rows - 1 ? total - row * cols : cols;
+    const rowOffset = (cols - itemsInThisRow) * cellW / 2;
+
+    // 错落排布：奇偶行轻微错位，看起来不死板。
+    let x = paddingX + rowOffset + colInRow * cellW + (cellW - w) / 2;
+    let y = paddingY + row * cellH + (cellH - h) / 2;
+
+    const jitterX = Math.min(14, Math.max(0, (cellW - w) / 4));
+    const jitterY = Math.min(10, Math.max(0, (cellH - h) / 4));
+    x += (row % 2 === 0 ? 1 : -1) * jitterX * 0.8 + rand(-jitterX, jitterX);
+    y += rand(-jitterY, jitterY);
+
+    x = Math.max(paddingX, Math.min(x, rect.width - w - paddingX));
+    y = Math.max(paddingY, Math.min(y, rect.height - h - paddingY));
+
+    let box = { x, y, w, h };
+
+    // 最后再做一次避让校验。
+    for (let attempt = 0; attempt < 80; attempt++) {
+      const clear = placedBoxes.every(old => !overlaps(box, old, safeGap));
+      if (clear) {
+        placedBoxes.push(box);
+        return box;
+      }
+      box = {
+        x: rand(paddingX, Math.max(paddingX + 1, rect.width - w - paddingX)),
+        y: rand(paddingY, Math.max(paddingY + 1, rect.height - h - paddingY)),
+        w,
+        h
+      };
+    }
+
+    // 小屏幕兜底：允许很小间距，但仍尽量不重合。
+    for (let attempt = 0; attempt < 120; attempt++) {
+      const fallback = {
+        x: rand(paddingX, Math.max(paddingX + 1, rect.width - w - paddingX)),
+        y: rand(paddingY, Math.max(paddingY + 1, rect.height - h - paddingY)),
+        w,
+        h
+      };
+      const clear = placedBoxes.every(old => !overlaps(fallback, old, 2));
+      if (clear) {
+        placedBoxes.push(fallback);
+        return fallback;
+      }
+    }
+
+    placedBoxes.push(box);
+    return box;
+  }
+
+  function makeFly(word, isTarget, index, total) {
+    word = String(word || "").trim();
+    if (!word) word = "生词";
+    const fly = document.createElement("div");
+    const longClass = word.length >= 5 ? " extra-long-word" : word.length >= 4 ? " long-word" : "";
+    fly.className = "fly " + pick(flyVariants) + longClass + (isTarget ? " target" : "");
+    fly.dataset.word = word;
+
+    const rect = stage.getBoundingClientRect();
+    const w = fly.classList.contains("big") ? 164 : fly.classList.contains("small") ? 150 : 158;
+    const h = fly.classList.contains("big") ? 184 : fly.classList.contains("small") ? 170 : 178;
+    const spot = findPrettySpot(w, h, rect, index, total);
+    fly.style.left = spot.x + "px";
+    fly.style.top = spot.y + "px";
+    fly.style.animationDuration = rand(.75, 1.22) + "s";
+
+    fly.innerHTML = `
+      ${isTarget ? '<div class="target-ring"></div>' : ''}
+      <div class="antenna left"></div><div class="antenna right"></div>
+      <div class="wing left"></div><div class="wing right"></div>
+      <div class="body"></div><div class="belly-glow"></div>
+      <div class="leg l1"></div><div class="leg l2"></div><div class="leg l3"></div>
+      <div class="eye left"><div class="pupil"></div></div>
+      <div class="eye right"><div class="pupil"></div></div>
+      <div class="glass left"></div><div class="glass right"></div><div class="bridge"></div>
+      <div class="cheek left"></div><div class="cheek right"></div>
+      <div class="mouth"></div>
+      <div class="stars">★ ★</div>
+      <div class="decor">❤</div>
+      <div class="word">${escapeHTML(word)}</div>
+    `;
+
+    fly.addEventListener("click", e => {
+      e.stopPropagation();
+      whack(fly, e.clientX, e.clientY);
+    });
+
+    // 登场动画：先隐藏，插入 DOM 后再触发 flyIn
+    fly.style.opacity = "0";
+    stage.appendChild(fly);
+
+    // 延迟一帧触发登场
+    const enterDelay = index * 55;
+    setTimeout(() => {
+      fly.style.opacity = "";
+      fly.classList.add("fly-enter");
+      fly.addEventListener("animationend", () => fly.classList.remove("fly-enter"), { once: true });
+    }, enterDelay);
+
+    // 随机游走：每隔一段时间重新选方向
+    startRandomWalk(fly);
+
+    activeFlies += 1;
+  }
+
+  function startRandomWalk(fly) {
+    if (fly._walkStopped) return;
+    const cfg = getConfig();
+    const dx = rand(-13, 13);
+    const dy = rand(-9, 9);
+    const rot = rand(-8, 8);
+    const dur = cfg.drift * rand(0.55, 1.1);
+
+    const anim = fly.animate([
+      { transform: "translate(0,0) rotate(0deg)" },
+      { transform: `translate(${dx}px,${dy}px) rotate(${rot}deg)` },
+      { transform: `translate(${dx * 0.4}px,${dy * -0.6}px) rotate(${-rot * 0.5}deg)` },
+      { transform: "translate(0,0) rotate(0deg)" }
+    ], {
+      duration: dur,
+      easing: "ease-in-out",
+      fill: "none"
+    });
+
+    anim.onfinish = () => startRandomWalk(fly);
+    fly._currentWalkAnim = anim;
+  }
+
+
+  function getChineseVoice() {
+    const voices = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    return voices.find(v => /zh|Chinese|Mandarin|普通话|中文/i.test(v.lang + " " + v.name)) || null;
+  }
+
+  function speakTarget() {
+    if (!currentTarget || currentTarget === "准备" || currentTarget === "结束") return;
+
+    if (!("speechSynthesis" in window)) {
+      targetWordEl.textContent = "🔊";
+      alert("当前浏览器不支持语音朗读，请换用 Chrome 或 Edge 浏览器。");
+      return;
+    }
+
+    speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(currentTarget);
+    const voice = getChineseVoice();
+    if (voice) utter.voice = voice;
+    utter.lang = voice ? voice.lang : "zh-CN";
+    utter.rate = 0.78;
+    utter.pitch = 1.05;
+    utter.volume = 1;
+    speechSynthesis.speak(utter);
+  }
+
+  function newRound() {
+    if (!running) return;
+    clearFlies();
+    chooseTarget();
+
+    const cfg = getConfig();
+    const count = Math.min(cfg.count, Math.max(1, words.length));
+    let roundWords = shuffle(words.filter(w => w !== currentTarget)).slice(0, Math.max(0, count - 1));
+    roundWords.push(currentTarget);
+    roundWords = shuffle(roundWords);
+    const total = roundWords.length;
+    roundWords.forEach((w, index) => makeFly(w, w === currentTarget, index, total));
+  }
+
+  function startGame() {
+    const parsed = parseWords(wordInput.value);
+    if (!parsed.length) {
+      openSettings();
+      alert("请先添加生词。");
+      return;
+    }
+    words = parsed;
+    syncWordCount();
+
+    const cfg = getConfig();
+    score = 0;
+    timeLeft = cfg.duration;
+    comboCount = 0;
+    running = true;
+    scoreEl.textContent = score;
+    timeLeftEl.textContent = timeLeft;
+    timeLeftEl.classList.remove("time-urgent");
+    intro.classList.add("hidden");
+    newRound();
+
+    clearInterval(timer);
+    timer = setInterval(() => {
+      timeLeft -= 1;
+      timeLeftEl.textContent = timeLeft;
+      if (timeLeft <= 10) {
+        timeLeftEl.classList.add("time-urgent");
+      }
+      if (timeLeft <= 0) endGame();
+    }, 1000);
+  }
+
+  function endGame() {
+    running = false;
+    clearInterval(timer);
+    clearFlies();
+    timeLeftEl.classList.remove("time-urgent");
+    targetWordEl.textContent = "结束";
+    intro.classList.remove("hidden");
+    intro.innerHTML = `
+      <h2>游戏结束！</h2>
+      <p>本轮得分：<span style="font-size:34px;color:#ff5a4f;font-weight:1000;">${score}</span></p>
+      <button class="main-btn" id="playAgainBtn">再来一轮</button>
+    `;
+    document.getElementById("playAgainBtn").addEventListener("click", startGame);
+  }
+
+  function resetGame() {
+    running = false;
+    clearInterval(timer);
+    clearFlies();
+    score = 0;
+    timeLeft = 60;
+    comboCount = 0;
+    scoreEl.textContent = "0";
+    timeLeftEl.textContent = "60";
+    timeLeftEl.classList.remove("time-urgent");
+    targetWordEl.textContent = "🔊";
+    intro.classList.remove("hidden");
+    intro.innerHTML = `
+      <h2>🪰 准备开拍！</h2>
+      <p>准备开拍！点击“开始”，听语音提示，拍掉对应的小苍蝇。</p>
+      <p class="ko-guide">준비됐나요? ‘시작’을 누른 뒤, 음성으로 들은 단어에 맞는 작은 파리를 잡아 보세요.</p>
+      <button class="main-btn" id="introStartBtn2">开始游戏 / 게임 시작</button>
+    `;
+    document.getElementById("introStartBtn2").addEventListener("click", startGame);
+    closeSettings();
+  }
+
+  function whack(fly, clientX, clientY) {
+    if (!running || fly.classList.contains("hit") || fly.classList.contains("bomb-mode")) return;
+
+    const rect = stage.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const correct = fly.dataset.word === currentTarget;
+
+    if (correct) {
+      playPaSound();
+      showSplat(x, y);
+      showStarBurst(x, y);
+      showPop(x, y, "啪！+1");
+      fly.classList.add("hit");
+      if (fly._currentWalkAnim) fly._currentWalkAnim.cancel();
+      fly._walkStopped = true;
+      activeFlies -= 1;
+      score += 1;
+      scoreEl.textContent = score;
+
+      // 连击
+      comboCount += 1;
+      clearTimeout(comboTimer);
+      comboTimer = setTimeout(() => { comboCount = 0; }, 2200);
+      if (comboCount >= 2) showCombo(x, y, comboCount);
+
+      setTimeout(newRound, 330);
+    } else {
+      playBombSound();
+      showPop(x, y, "砰！");
+      // 答错时屏幕震动
+      stage.classList.add("stage-shake");
+      stage.addEventListener("animationend", () => stage.classList.remove("stage-shake"), { once: true });
+      comboCount = 0;
+      transformToBomb(fly);
+      if (fly._currentWalkAnim) fly._currentWalkAnim.cancel();
+      fly._walkStopped = true;
+      activeFlies -= 1;
+      setTimeout(() => {
+        fly.classList.add("explode");
+        showSplat(x, y);
+      }, 520);
+      setTimeout(() => {
+        fly.remove();
+        if (running && activeFlies <= 1) newRound();
+      }, 900);
+    }
+  }
+
+
+  function transformToBomb(fly) {
+    const word = String(fly.dataset.word || "生词").trim() || "生词";
+    fly.classList.add("bomb-mode");
+    fly.innerHTML = `
+      <div class="bomb"></div>
+      <div class="bomb-face"></div>
+      <div class="bomb-mouth"></div>
+      <div class="word">${escapeHTML(word)}</div>
+    `;
+  }
+
+  function playBombSound() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+
+    const osc = ctx.createOscillator();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(95, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(45, ctx.currentTime + 0.18);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.22, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+
+    const bufferSize = Math.floor(ctx.sampleRate * 0.18);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(500, ctx.currentTime);
+
+    const noiseGain = ctx.createGain();
+    noiseGain.gain.setValueAtTime(0.28, ctx.currentTime);
+    noiseGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    noise.connect(filter);
+    filter.connect(noiseGain);
+    noiseGain.connect(ctx.destination);
+
+    osc.start();
+    noise.start();
+    osc.stop(ctx.currentTime + 0.2);
+    noise.stop(ctx.currentTime + 0.18);
+    setTimeout(() => ctx.close(), 280);
+  }
+
+  function showStarBurst(x, y) {
+    const burst = document.createElement("div");
+    burst.className = "star-burst";
+    burst.style.left = x + "px";
+    burst.style.top = y + "px";
+    const emojis = ["⭐","✨","💥","🌟","💫"];
+    const count = 7;
+    for (let i = 0; i < count; i++) {
+      const p = document.createElement("div");
+      p.className = "star-p";
+      const angle = (i / count) * 360 + rand(-20, 20);
+      const dist = rand(44, 88);
+      const rad = angle * Math.PI / 180;
+      const tx = Math.cos(rad) * dist;
+      const ty = Math.sin(rad) * dist;
+      p.style.setProperty("--tx", tx + "px");
+      p.style.setProperty("--ty", ty + "px");
+      p.style.setProperty("--r", rand(-180, 180) + "deg");
+      p.style.animationDelay = rand(0, 0.08) + "s";
+      p.textContent = emojis[i % emojis.length];
+      burst.appendChild(p);
+    }
+    stage.appendChild(burst);
+    setTimeout(() => burst.remove(), 700);
+  }
+
+  function showCombo(x, y, count) {
+    const labels = { 2: "双击！", 3: "三连！", 4: "四连击！", 5: "无敌！" };
+    const label = labels[count] || `${count}连击!!`;
+    const pop = document.createElement("div");
+    pop.className = "combo-pop";
+    pop.textContent = label;
+    pop.style.left = x + "px";
+    pop.style.top = (y - 40) + "px";
+    stage.appendChild(pop);
+    setTimeout(() => pop.remove(), 720);
+  }
+
+  function showPop(x, y, text) {
+    const pop = document.createElement("div");
+    pop.className = "pop";
+    pop.textContent = text;
+    pop.style.left = x + "px";
+    pop.style.top = y + "px";
+    stage.appendChild(pop);
+    setTimeout(() => pop.remove(), 520);
+  }
+
+  function showSplat(x, y) {
+    const splat = document.createElement("div");
+    splat.className = "splat";
+    splat.style.left = x + "px";
+    splat.style.top = y + "px";
+    splat.innerHTML = "<i></i><i></i><i></i><i></i><i></i>";
+    stage.appendChild(splat);
+    setTimeout(() => splat.remove(), 580);
+  }
+
+  function playPaSound() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+
+    const bufferSize = Math.floor(ctx.sampleRate * 0.085);
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      const decay = Math.pow(1 - i / bufferSize, 2.4);
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "bandpass";
+    filter.frequency.setValueAtTime(1300, ctx.currentTime);
+    filter.Q.setValueAtTime(0.8, ctx.currentTime);
+
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.62, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.085);
+
+    const osc = ctx.createOscillator();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(150, ctx.currentTime);
+    const oscGain = ctx.createGain();
+    oscGain.gain.setValueAtTime(0.08, ctx.currentTime);
+    oscGain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.07);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+
+    osc.connect(oscGain);
+    oscGain.connect(ctx.destination);
+
+    noise.start();
+    osc.start();
+    noise.stop(ctx.currentTime + 0.085);
+    osc.stop(ctx.currentTime + 0.07);
+
+    setTimeout(() => ctx.close(), 180);
+  }
+
+  function loadExcelOrText(file) {
+    const name = file.name.toLowerCase();
+
+    if (name.endsWith(".xlsx") || name.endsWith(".xls")) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          if (!window.XLSX) {
+            alert("Excel 解析组件未加载成功。可以先将 Excel 另存为 CSV 后导入。");
+            return;
+          }
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+          const list = [];
+          rows.forEach(row => {
+            row.forEach(cell => {
+              const text = String(cell).trim();
+              if (text) list.push(text);
+            });
+          });
+          const parsed = [...new Set(list)].slice(0, 300);
+          if (!parsed.length) {
+            alert("没有读取到生词。");
+            return;
+          }
+          words = parsed;
+          wordInput.value = words.join("\n");
+          syncWordCount();
+          setStatus(`已导入：${file.name}，共 ${words.length} 个生词`);
+        } catch (err) {
+          alert("Excel 读取失败，请确认表格内容为普通文本。");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      const parsed = parseWords(e.target.result);
+      if (!parsed.length) {
+        alert("没有读取到生词。");
+        return;
+      }
+      words = parsed;
+      wordInput.value = words.join("\n");
+      syncWordCount();
+      setStatus(`已导入：${file.name}，共 ${words.length} 个生词`);
+    };
+    reader.readAsText(file, "UTF-8");
+  }
+
+  function exportHTML() {
+    saveWordsWithoutClosing();
+
+    let doc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const currentWordsText = escapeHTML(wordInput.value);
+    doc = doc.replace(/<textarea id="wordInput">[\s\S]*?<\/textarea>/, `<textarea id="wordInput">${currentWordsText}</textarea>`);
+    doc = doc.replace(/<div class="modal-mask[^"]*" id="settingsModal">/, '<div class="modal-mask hidden" id="settingsModal">');
+
+    const blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "一起来拍苍蝇_中文生词游戏.html";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function saveWordsWithoutClosing() {
+    const parsed = parseWords(wordInput.value);
+    if (parsed.length) {
+      words = parsed;
+      syncWordCount();
+    }
+  }
+
+  document.getElementById("repeatBtn").addEventListener("click", speakTarget);
+  if ("speechSynthesis" in window) {
+    speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices();
+  }
+
+  document.getElementById("openSettingsBtn").addEventListener("click", openSettings);
+  document.getElementById("closeSettingsBtn").addEventListener("click", closeSettings);
+  document.getElementById("saveWordsBtn").addEventListener("click", saveWords);
+  document.getElementById("startBtn").addEventListener("click", startGame);
+  document.getElementById("introStartBtn").addEventListener("click", startGame);
+  document.getElementById("resetBtn").addEventListener("click", resetGame);
+  document.getElementById("sampleBtn").addEventListener("click", () => {
+    words = [...defaultWords];
+    wordInput.value = words.join("\n");
+    syncWordCount();
+    setStatus("已恢复示例词。");
+  });
+  document.getElementById("exportBtn").addEventListener("click", exportHTML);
+
+  settingsModal.addEventListener("click", e => {
+    if (e.target === settingsModal) closeSettings();
+  });
+
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    loadExcelOrText(file);
+    fileInput.value = "";
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") closeSettings();
+  });
+
+  syncWordCount();
+})();
+</script>
+
+
+</body></html>
